@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospitality GL Module — Systems Architecture Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --border-active: #58a6ff;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-dim: #484f58;
+    --blue: #58a6ff;
+    --green: #3fb950;
+    --amber: #d29922;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --teal: #39d353;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo { font-family: var(--mono); font-size: 13px; color: var(--blue); letter-spacing: 0.05em; }
+  .badge {
+    font-family: var(--mono); font-size: 10px; padding: 2px 8px;
+    background: rgba(88,166,255,0.1); border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 2px; color: var(--blue); letter-spacing: 0.08em;
+  }
+  .header-right { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+
+  /* LAYOUT */
+  .layout { display: flex; flex: 1; height: calc(100vh - 53px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+  .sidebar-section { margin-bottom: 20px; }
+  .sidebar-label {
+    font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 0 16px 8px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 16px; cursor: pointer;
+    font-size: 13px; color: var(--text-muted);
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-item.active {
+    background: rgba(88,166,255,0.08);
+    border-left-color: var(--blue);
+    color: var(--blue);
+  }
+  .sidebar-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* MAIN */
+  .main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-family: var(--mono); font-size: 18px; color: var(--text);
+    margin-bottom: 6px; font-weight: 600;
+  }
+  .panel-subtitle { color: var(--text-muted); font-size: 13px; line-height: 1.6; margin-bottom: 24px; max-width: 680px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 20px; margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: var(--mono); font-size: 12px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+
+  /* FLOW DIAGRAM */
+  .flow {
+    display: flex; align-items: stretch; gap: 0;
+    overflow-x: auto; padding-bottom: 8px;
+  }
+  .flow-node {
+    flex-shrink: 0; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 14px 16px; min-width: 140px; cursor: pointer;
+    transition: all 0.2s; position: relative;
+  }
+  .flow-node:hover, .flow-node.highlighted {
+    border-color: var(--border-active);
+    background: rgba(88,166,255,0.06);
+  }
+  .flow-node.highlighted { box-shadow: 0 0 0 1px var(--blue); }
+  .flow-node-label {
+    font-family: var(--mono); font-size: 11px; color: var(--blue);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
+  }
+  .flow-node-name { font-size: 13px; color: var(--text); font-weight: 500; margin-bottom: 8px; }
+  .flow-node-fields { font-family: var(--mono); font-size: 10px; color: var(--text-dim); line-height: 1.8; }
+  .flow-arrow {
+    display: flex; align-items: center; padding: 0 8px;
+    color: var(--text-dim); font-size: 18px; flex-shrink: 0;
+    flex-direction: column; justify-content: center; gap: 2px;
+  }
+  .flow-arrow-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); white-space: nowrap; }
+
+  /* COA TABLE */
+  .coa-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  .coa-table th {
+    text-align: left; padding: 8px 12px;
+    color: var(--text-dim); font-weight: 500; letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border); font-size: 11px;
+  }
+  .coa-table td { padding: 7px 12px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+  .coa-table tr:hover td { background: var(--surface2); }
+  .coa-table tr.group-header td {
+    background: var(--surface2); color: var(--text-muted);
+    font-weight: 600; font-size: 11px; letter-spacing: 0.05em;
+    padding: 10px 12px 4px;
+  }
+  .acc-code { color: var(--blue); }
+  .acc-name { color: var(--text); }
+  .acc-type { color: var(--text-muted); }
+  .acc-tag {
+    display: inline-block; padding: 1px 6px; border-radius: 2px;
+    font-size: 9px; letter-spacing: 0.06em;
+  }
+  .tag-dr { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+  .tag-cr { background: rgba(248,81,73,0.15); color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
+
+  /* JOURNAL ENTRY */
+  .je-container { display: flex; flex-direction: column; gap: 12px; }
+  .je-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 4px; overflow: hidden; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .je-card:hover { border-color: var(--border-active); }
+  .je-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+  }
+  .je-id { font-family: var(--mono); font-size: 11px; color: var(--blue); }
+  .je-source { font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+  .je-status {
+    font-family: var(--mono); font-size: 9px; padding: 2px 7px;
+    border-radius: 2px; letter-spacing: 0.06em;
+  }
+  .je-posted { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+  .je-draft { background: rgba(210,153,34,0.15); color: var(--amber); border: 1px solid rgba(210,153,34,0.3); }
+  .je-lines { padding: 10px 14px; }
+  .je-line {
+    display: grid; grid-template-columns: 120px 1fr 90px 90px;
+    gap: 8px; padding: 4px 0; font-family: var(--mono); font-size: 11px;
+    border-bottom: 1px solid rgba(48,54,61,0.4); align-items: center;
+  }
+  .je-line:last-child { border-bottom: none; }
+  .je-line-code { color: var(--blue); }
+  .je-line-desc { color: var(--text-muted); }
+  .je-line-dr { color: var(--green); text-align: right; }
+  .je-line-cr { color: var(--red); text-align: right; }
+
+  /* ASSUMPTIONS */
+  .assumption-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .assumption-grid { grid-template-columns: 1fr; } }
+  .assumption-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 16px;
+  }
+  .assumption-card.question { border-color: rgba(210,153,34,0.4); }
+  .assumption-label {
+    font-family: var(--mono); font-size: 9px; text-transform: uppercase;
+    letter-spacing: 0.1em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .assumption-label.assumed { color: var(--green); }
+  .assumption-label.question-lbl { color: var(--amber); }
+  .assumption-text { font-size: 13px; color: var(--text); line-height: 1.6; margin-bottom: 8px; }
+  .assumption-rationale { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+  /* INTEGRATION MAP */
+  .int-grid { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 0; align-items: start; margin-bottom: 16px; }
+  .int-system {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 14px 16px;
+  }
+  .int-system-name { font-family: var(--mono); font-size: 12px; color: var(--text); font-weight: 600; margin-bottom: 10px; }
+  .int-event {
+    font-family: var(--mono); font-size: 10px; color: var(--text-muted);
+    padding: 3px 0; border-bottom: 1px solid rgba(48,54,61,0.4);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .int-event:last-child { border-bottom: none; }
+  .int-arrow-col {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding-top: 40px; gap: 4px;
+  }
+  .int-arrow-line { width: 2px; height: 20px; background: var(--border); }
+  .int-arrow-head { color: var(--text-dim); font-size: 14px; }
+  .int-arrow-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); writing-mode: vertical-rl; }
+
+  /* DETAIL PANEL */
+  .detail-overlay {
+    display: none; position: fixed; right: 0; top: 53px; bottom: 0;
+    width: 360px; background: var(--surface); border-left: 1px solid var(--border);
+    z-index: 200; overflow-y: auto; padding: 20px;
+    animation: slideIn 0.2s ease;
+  }
+  .detail-overlay.open { display: block; }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .detail-close {
+    position: absolute; top: 14px; right: 16px;
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 18px; line-height: 1;
+  }
+  .detail-close:hover { color: var(--text); }
+  .detail-title { font-family: var(--mono); font-size: 14px; color: var(--blue); margin-bottom: 4px; padding-right: 24px; }
+  .detail-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
+  .detail-section { margin-bottom: 18px; }
+  .detail-section-label {
+    font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+  }
+  .detail-item { font-size: 12px; color: var(--text); padding: 4px 0; line-height: 1.5; display: flex; gap: 8px; }
+  .detail-item::before { content: '→'; color: var(--text-dim); flex-shrink: 0; }
+  .detail-question {
+    background: rgba(210,153,34,0.08); border: 1px solid rgba(210,153,34,0.25);
+    border-radius: 3px; padding: 10px 12px; font-size: 12px; color: var(--amber);
+    line-height: 1.6; margin-top: 8px;
+  }
+
+  /* PROGRESS */
+  .progress-bar {
+    display: flex; gap: 4px; margin-bottom: 24px; padding: 0 0 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .progress-step {
+    flex: 1; height: 3px; border-radius: 2px; background: var(--border);
+    transition: background 0.3s;
+  }
+  .progress-step.done { background: var(--blue); }
+
+  /* TOOLTIPS */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 10px;
+    padding: 5px 8px; border-radius: 3px; white-space: nowrap; z-index: 300;
+    pointer-events: none;
+  }
+
+  /* MISC */
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 2px; font-family: var(--mono); font-size: 10px; }
+  .tag-blue { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
+  .tag-green { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+  .tag-amber { background: rgba(210,153,34,0.1); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
+  .tag-purple { background: rgba(188,140,255,0.1); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
+
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .col { flex: 1; min-width: 260px; }
+
+  .note {
+    background: rgba(88,166,255,0.05); border: 1px solid rgba(88,166,255,0.15);
+    border-left: 3px solid var(--blue); border-radius: 0 4px 4px 0;
+    padding: 10px 14px; font-size: 12px; color: var(--text-muted);
+    line-height: 1.6; margin-bottom: 16px;
+  }
+  .note strong { color: var(--text); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <span class="logo">hms/gl-module</span>
+    <span class="badge">SYSTEMS DESIGN PROTOTYPE</span>
+  </div>
+  <div class="header-right">Dan Killoran · Product · April 2026</div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Architecture</div>
+      <div class="sidebar-item active" onclick="showPanel('overview')">
+        <span class="sidebar-dot" style="background:#58a6ff"></span> Overview
+      </div>
+      <div class="sidebar-item" onclick="showPanel('dataflow')">
+        <span class="sidebar-dot" style="background:#3fb950"></span> Data Flow
+      </div>
+      <div class="sidebar-item" onclick="showPanel('coa')">
+        <span class="sidebar-dot" style="background:#bc8cff"></span> Chart of Accounts
+      </div>
+      <div class="sidebar-item" onclick="showPanel('journal')">
+        <span class="sidebar-dot" style="background:#d29922"></span> Journal Entries
+      </div>
+      <div class="sidebar-item" onclick="showPanel('integrations')">
+        <span class="sidebar-dot" style="background:#39d353"></span> Integrations
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">PM View</div>
+      <div class="sidebar-item" onclick="showPanel('assumptions')">
+        <span class="sidebar-dot" style="background:#f85149"></span> Assumptions & Questions
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- OVERVIEW -->
+    <div class="panel active" id="panel-overview">
+      <div class="panel-title">GL Module — System Overview</div>
+      <div class="panel-subtitle">
+        A hospitality-native general ledger needs to handle revenue events that look nothing like standard SaaS billing — nightly rates, OTA settlements, F&B charges, splits across cost centres, and multi-property consolidation. This prototype maps out how those pieces connect.
+      </div>
+
+      <div class="note">
+        <strong>How to use this:</strong> Click any layer in the data flow, any account in the CoA, or any journal entry to see the design assumptions and open questions behind it. Navigate using the sidebar.
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot" style="background:#58a6ff"></span> Core Design Principles</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="detail-item">Event-sourced ledger — every GL entry traces back to a source event (reservation, charge, payment)</div>
+              <div class="detail-item">Accrual basis by default; cash basis reporting as a derived view</div>
+              <div class="detail-item">Property as the primary cost centre; department as secondary</div>
+              <div class="detail-item">OTA commission and net/gross settlement handled at posting, not reconciliation</div>
+              <div class="detail-item">Period close is a state machine, not a destructive operation</div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot" style="background:#d29922"></span> Key Complexity Points</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="detail-item">Revenue recognition: is the nightly rate recognised on check-in or per night?</div>
+              <div class="detail-item">OTA net vs gross: Booking.com pays net; Expedia gross then deducts — affects AR and revenue accounts differently</div>
+              <div class="detail-item">Multi-currency: property books in local; group consolidates in functional currency</div>
+              <div class="detail-item">Tax jurisdiction mapping: rate, code, and remittance entity differ by property location</div>
+              <div class="detail-item">Cancellation/no-show: fee recognition vs deposit liability release</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-dot" style="background:#3fb950"></span> Module Boundary</div>
+        <div class="flow">
+          <div class="flow-node highlighted" onclick="openDetail('pms')">
+            <div class="flow-node-label">Source</div>
+            <div class="flow-node-name">PMS / Reservations</div>
+            <div class="flow-node-fields">reservation_id<br>folio_charges<br>check_in / check_out<br>rate_plan</div>
+          </div>
+          <div class="flow-arrow"><div>→</div><div class="flow-arrow-label">events</div></div>
+          <div class="flow-node" onclick="openDetail('eventbus')">
+            <div class="flow-node-label">Orchestration</div>
+            <div class="flow-node-name">Event Bus</div>
+            <div class="flow-node-fields">charge.created<br>payment.received<br>refund.issued<br>period.closed</div>
+          </div>
+          <div class="flow-arrow"><div>→</div><div class="flow-arrow-label">posting rules</div></div>
+          <div class="flow-node" onclick="openDetail('glengine')">
+            <div class="flow-node-label">GL Module</div>
+            <div class="flow-node-name">Posting Engine</div>
+            <div class="flow-node-fields">rule evaluation<br>account lookup<br>je generation<br>period validation</div>
+          </div>
+          <div class="flow-arrow"><div>→</div><div class="flow-arrow-label">entries</div></div>
+          <div class="flow-node" onclick="openDetail('ledger')">
+            <div class="flow-node-label">Ledger</div>
+            <div class="flow-node-name">Journal + CoA</div>
+            <div class="flow-node-fields">journal_entries<br>account_balances<br>period_close_state<br>audit_log</div>
+          </div>
+          <div class="flow-arrow"><div>→</div><div class="flow-arrow-label">reports</div></div>
+          <div class="flow-node" onclick="openDetail('reports')">
+            <div class="flow-node-label">Output</div>
+            <div class="flow-node-name">Reports / Export</div>
+            <div class="flow-node-fields">P&L by property<br>balance sheet<br>TB export<br>ERP sync</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DATA FLOW -->
+    <div class="panel" id="panel-dataflow">
+      <div class="panel-title">Data Flow — Reservation to Ledger</div>
+      <div class="panel-subtitle">Tracing a single reservation from booking through to a posted journal entry. Each node is a bounded system; the arrows represent the data contract between them.</div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-dot" style="background:#3fb950"></span> Trigger: Guest checks in, nightly room charge posts</div>
+        <div class="flow" style="flex-direction:column;gap:0;">
+
+          <div style="display:flex;align-items:stretch;gap:0;overflow-x:auto;">
+            <div class="flow-node" style="flex:1" onclick="openDetail('step1')">
+              <div class="flow-node-label">Step 1 · PMS</div>
+              <div class="flow-node-name">Folio Charge Created</div>
+              <div class="flow-node-fields">
+                reservation_id: RES-00441<br>
+                charge_type: ROOM_RATE<br>
+                amount: £140.00<br>
+                date: 2026-04-08<br>
+                property_id: PROP-02<br>
+                rate_plan: FLEX_BB
+              </div>
+            </div>
+            <div class="flow-arrow">→<div class="flow-arrow-label">charge.created event</div></div>
+            <div class="flow-node" style="flex:1" onclick="openDetail('step2')">
+              <div class="flow-node-label">Step 2 · Event Bus</div>
+              <div class="flow-node-name">Event Normalised</div>
+              <div class="flow-node-fields">
+                event_type: charge.created<br>
+                source: PMS<br>
+                idempotency_key: uuid<br>
+                enriched with: tax_code<br>
+                tax_amount: £28.00<br>
+                net_amount: £112.00
+              </div>
+            </div>
+            <div class="flow-arrow">→<div class="flow-arrow-label">posting trigger</div></div>
+            <div class="flow-node" style="flex:1" onclick="openDetail('step3')">
+              <div class="flow-node-label">Step 3 · Posting Engine</div>
+              <div class="flow-node-name">Rule Evaluated</div>
+              <div class="flow-node-fields">
+                rule: ROOM_RATE → 4000<br>
+                tax: VAT_UK → 2100<br>
+                debit: AR Guest 1200<br>
+                cost_centre: PROP-02/ROOMS<br>
+                period: 2026-04 OPEN ✓
+              </div>
+            </div>
+            <div class="flow-arrow">→<div class="flow-arrow-label">journal entry</div></div>
+            <div class="flow-node" style="flex:1" onclick="openDetail('step4')">
+              <div class="flow-node-label">Step 4 · Ledger</div>
+              <div class="flow-node-name">JE Posted</div>
+              <div class="flow-node-fields">
+                je_id: JE-2026-04-0881<br>
+                DR 1200 AR Guest £140<br>
+                CR 4000 Room Rev £112<br>
+                CR 2100 VAT Payable £28<br>
+                status: POSTED
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot" style="background:#d29922"></span> Idempotency</div>
+            <div class="detail-item">Every event carries an idempotency key</div>
+            <div class="detail-item">Posting engine checks key before writing — prevents double-posting on retry</div>
+            <div class="detail-item">Critical for OTA webhook replays</div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot" style="background:#bc8cff"></span> Period Gate</div>
+            <div class="detail-item">Posting engine rejects entries to a closed period</div>
+            <div class="detail-item">Adjustment entries require elevated permission + reason code</div>
+            <div class="detail-item">Period state: OPEN → SOFT_CLOSE → HARD_CLOSE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART OF ACCOUNTS -->
+    <div class="panel" id="panel-coa">
+      <div class="panel-title">Chart of Accounts</div>
+      <div class="panel-subtitle">A hospitality-native CoA structured around the Uniform System of Accounts for the Lodging Industry (USALI). Click any account to see design notes. <span class="tag tag-amber">⚠ Assumption: property uses USALI as base</span></div>
+
+      <div class="card" style="padding:0;overflow:hidden;">
+        <table class="coa-table">
+          <thead>
+            <tr>
+              <th>Code</th><th>Account Name</th><th>Type</th><th>Normal</th><th>Dept / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group-header"><td colspan="5">ASSETS</td></tr>
+            <tr onclick="openDetail('acc1200')" style="cursor:pointer">
+              <td class="acc-code">1200</td><td class="acc-name">AR — Guest Ledger</td><td class="acc-type">Asset</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">In-house guests only</td>
+            </tr>
+            <tr onclick="openDetail('acc1210')" style="cursor:pointer">
+              <td class="acc-code">1210</td><td class="acc-name">AR — City Ledger</td><td class="acc-type">Asset</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Corporate / OTA accounts</td>
+            </tr>
+            <tr onclick="openDetail('acc1220')" style="cursor:pointer">
+              <td class="acc-code">1220</td><td class="acc-name">AR — OTA Net Settlement</td><td class="acc-type">Asset</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Booking.com, Expedia net</td>
+            </tr>
+            <tr onclick="openDetail('acc1500')" style="cursor:pointer">
+              <td class="acc-code">1500</td><td class="acc-name">Cash — Operating Account</td><td class="acc-type">Asset</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Per property</td>
+            </tr>
+
+            <tr class="group-header"><td colspan="5">LIABILITIES</td></tr>
+            <tr onclick="openDetail('acc2100')" style="cursor:pointer">
+              <td class="acc-code">2100</td><td class="acc-name">VAT / Tax Payable</td><td class="acc-type">Liability</td>
+              <td><span class="acc-tag tag-cr">CR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Jurisdiction-mapped</td>
+            </tr>
+            <tr onclick="openDetail('acc2200')" style="cursor:pointer">
+              <td class="acc-code">2200</td><td class="acc-name">Guest Deposits / Advance Payments</td><td class="acc-type">Liability</td>
+              <td><span class="acc-tag tag-cr">CR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Released on check-in</td>
+            </tr>
+            <tr onclick="openDetail('acc2300')" style="cursor:pointer">
+              <td class="acc-code">2300</td><td class="acc-name">OTA Commission Payable</td><td class="acc-type">Liability</td>
+              <td><span class="acc-tag tag-cr">CR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Gross OTA model only</td>
+            </tr>
+
+            <tr class="group-header"><td colspan="5">REVENUE</td></tr>
+            <tr onclick="openDetail('acc4000')" style="cursor:pointer">
+              <td class="acc-code">4000</td><td class="acc-name">Room Revenue</td><td class="acc-type">Revenue</td>
+              <td><span class="acc-tag tag-cr">CR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Rooms dept</td>
+            </tr>
+            <tr onclick="openDetail('acc4100')" style="cursor:pointer">
+              <td class="acc-code">4100</td><td class="acc-name">F&B Revenue</td><td class="acc-type">Revenue</td>
+              <td><span class="acc-tag tag-cr">CR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">F&B dept</td>
+            </tr>
+            <tr onclick="openDetail('acc4200')" style="cursor:pointer">
+              <td class="acc-code">4200</td><td class="acc-name">Ancillary Revenue</td><td class="acc-type">Revenue</td>
+              <td><span class="acc-tag tag-cr">CR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Spa, parking, etc.</td>
+            </tr>
+            <tr onclick="openDetail('acc4900')" style="cursor:pointer">
+              <td class="acc-code">4900</td><td class="acc-name">OTA Commission Expense</td><td class="acc-type">Revenue contra</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Net revenue view</td>
+            </tr>
+
+            <tr class="group-header"><td colspan="5">EXPENSES</td></tr>
+            <tr>
+              <td class="acc-code">6000</td><td class="acc-name">Payroll — Rooms</td><td class="acc-type">Expense</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Rooms dept</td>
+            </tr>
+            <tr>
+              <td class="acc-code">6100</td><td class="acc-name">Payroll — F&B</td><td class="acc-type">Expense</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">F&B dept</td>
+            </tr>
+            <tr>
+              <td class="acc-code">7000</td><td class="acc-name">Property Operations</td><td class="acc-type">Expense</td>
+              <td><span class="acc-tag tag-dr">DR</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">Overhead / shared</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <strong>Design note:</strong> The CoA uses a numeric prefix scheme (1xxx assets, 2xxx liabilities, 4xxx revenue, 6xxx/7xxx expenses) with account segments for property and department. Properties can extend the CoA with sub-accounts but cannot modify base accounts — this preserves group-level reporting consistency.
+      </div>
+    </div>
+
+    <!-- JOURNAL ENTRIES -->
+    <div class="panel" id="panel-journal">
+      <div class="panel-title">Journal Entry Examples</div>
+      <div class="panel-subtitle">Key hospitality accounting scenarios and how they translate to journal entries. Each covers a different edge case in the module. Click to expand.</div>
+
+      <div class="je-container">
+
+        <div class="je-card" onclick="openDetail('je-room')">
+          <div class="je-header">
+            <span class="je-id">JE-2026-04-0881</span>
+            <span class="je-source">SOURCE: PMS · charge.created · ROOM_RATE</span>
+            <span class="je-status je-posted">POSTED</span>
+          </div>
+          <div class="je-lines">
+            <div class="je-line" style="color:var(--text-dim);font-size:10px;padding-bottom:6px;">
+              <span>Account</span><span>Description</span><span style="text-align:right">Debit</span><span style="text-align:right">Credit</span>
+            </div>
+            <div class="je-line"><span class="je-line-code">1200</span><span class="je-line-desc">AR Guest — RES-00441</span><span class="je-line-dr">£140.00</span><span></span></div>
+            <div class="je-line"><span class="je-line-code">4000</span><span class="je-line-desc">Room Revenue — PROP-02</span><span></span><span class="je-line-cr">£112.00</span></div>
+            <div class="je-line"><span class="je-line-code">2100</span><span class="je-line-desc">VAT Payable — UK 20%</span><span></span><span class="je-line-cr">£28.00</span></div>
+          </div>
+        </div>
+
+        <div class="je-card" onclick="openDetail('je-ota')">
+          <div class="je-header">
+            <span class="je-id">JE-2026-04-0902</span>
+            <span class="je-source">SOURCE: OTA · booking.com · settlement</span>
+            <span class="je-status je-posted">POSTED</span>
+          </div>
+          <div class="je-lines">
+            <div class="je-line" style="color:var(--text-dim);font-size:10px;padding-bottom:6px;">
+              <span>Account</span><span>Description</span><span style="text-align:right">Debit</span><span style="text-align:right">Credit</span>
+            </div>
+            <div class="je-line"><span class="je-line-code">1220</span><span class="je-line-desc">AR OTA Net — Booking.com</span><span class="je-line-dr">£95.00</span><span></span></div>
+            <div class="je-line"><span class="je-line-code">4900</span><span class="je-line-desc">OTA Commission — 15%</span><span class="je-line-dr">£15.00</span><span></span></div>
+            <div class="je-line"><span class="je-line-code">4000</span><span class="je-line-desc">Room Revenue — gross</span><span></span><span class="je-line-cr">£110.00</span></div>
+          </div>
+        </div>
+
+        <div class="je-card" onclick="openDetail('je-deposit')">
+          <div class="je-header">
+            <span class="je-id">JE-2026-04-0744 → JE-2026-04-0882</span>
+            <span class="je-source">SOURCE: PMS · deposit.received → deposit.applied</span>
+            <span class="je-status je-posted">POSTED</span>
+          </div>
+          <div class="je-lines">
+            <div class="je-line" style="color:var(--text-dim);font-size:10px;padding-bottom:6px;">
+              <span>Account</span><span>Description</span><span style="text-align:right">Debit</span><span style="text-align:right">Credit</span>
+            </div>
+            <div class="je-line"><span class="je-line-code">1500</span><span class="je-line-desc">Cash (deposit received)</span><span class="je-line-dr">£50.00</span><span></span></div>
+            <div class="je-line"><span class="je-line-code">2200</span><span class="je-line-desc">Guest Deposit Liability</span><span></span><span class="je-line-cr">£50.00</span></div>
+            <div class="je-line" style="padding-top:8px;border-top:1px dashed var(--border)">
+              <span class="je-line-code">2200</span><span class="je-line-desc">Deposit Applied on Check-in</span><span class="je-line-dr">£50.00</span><span></span>
+            </div>
+            <div class="je-line"><span class="je-line-code">1200</span><span class="je-line-desc">AR Guest reduced</span><span></span><span class="je-line-cr">£50.00</span></div>
+          </div>
+        </div>
+
+        <div class="je-card" onclick="openDetail('je-cancel')">
+          <div class="je-header">
+            <span class="je-id">JE-2026-04-0955</span>
+            <span class="je-source">SOURCE: PMS · reservation.cancelled · FEE_CHARGED</span>
+            <span class="je-status je-draft">DRAFT — awaiting fee confirmation</span>
+          </div>
+          <div class="je-lines">
+            <div class="je-line" style="color:var(--text-dim);font-size:10px;padding-bottom:6px;">
+              <span>Account</span><span>Description</span><span style="text-align:right">Debit</span><span style="text-align:right">Credit</span>
+            </div>
+            <div class="je-line"><span class="je-line-code">1200</span><span class="je-line-desc">AR Guest — cancellation fee</span><span class="je-line-dr">£35.00</span><span></span></div>
+            <div class="je-line"><span class="je-line-code">4000</span><span class="je-line-desc">Room Revenue — fee recognition</span><span></span><span class="je-line-cr">£35.00</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- INTEGRATIONS -->
+    <div class="panel" id="panel-integrations">
+      <div class="panel-title">Integration Architecture</div>
+      <div class="panel-subtitle">Every integration boundary is a data contract. Getting these right matters more than the GL logic itself — bad contracts cause silent data drift, irreconcilable ledgers, and costly one-off fixes. The design choices here affect flexibility for new channels, scalability under load, and how easy it is to add a new property type or ERP target without rearchitecting.</div>
+
+      <!-- EVENT CONTRACT -->
+      <div class="card" onclick="openDetail('int-eventcontract')" style="cursor:pointer;border-color:rgba(88,166,255,0.3)">
+        <div class="card-title"><span class="card-title-dot" style="background:#58a6ff"></span> Event Contract Design — The Foundation</div>
+        <div class="note" style="margin-bottom:14px;">
+          <strong>Core principle:</strong> The GL module is a consumer of events, never a caller. This one decision determines whether the system can scale and whether new integrations are additive or disruptive.
+        </div>
+        <div class="row">
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:8px;color:var(--blue)">EVENT ENVELOPE (all sources)</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);line-height:2;background:var(--surface2);padding:12px;border-radius:4px;border:1px solid var(--border)">
+              <div><span style="color:var(--blue)">event_id</span>: uuid v4 — globally unique</div>
+              <div><span style="color:var(--blue)">event_type</span>: charge.created | payment.received…</div>
+              <div><span style="color:var(--blue)">source_system</span>: pms | ota | manual</div>
+              <div><span style="color:var(--blue)">source_entity_id</span>: reservation_id / payment_id</div>
+              <div><span style="color:var(--blue)">idempotency_key</span>: source + entity + event_type</div>
+              <div><span style="color:var(--blue)">schema_version</span>: v1 / v2 (for backwards compat)</div>
+              <div><span style="color:var(--blue)">occurred_at</span>: service date (not publish date)</div>
+              <div><span style="color:var(--blue)">published_at</span>: wall clock — used for lag monitoring</div>
+              <div><span style="color:var(--blue)">property_id</span>: always present — drives cost centre</div>
+              <div><span style="color:var(--blue)">correlation_id</span>: traces through downstream systems</div>
+            </div>
+          </div>
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--blue);margin-bottom:8px;">WHY THESE FIELDS MATTER</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="detail-item"><strong style="color:var(--text)">idempotency_key</strong> — OTA webhooks replay on timeout. Without this, a £500 room charge posts twice. The key is a hash of source + entity + event type, not a uuid.</div>
+              <div class="detail-item"><strong style="color:var(--text)">occurred_at vs published_at</strong> — A charge from last night published this morning still belongs in yesterday's period. Using wall clock for period assignment is a common and painful mistake.</div>
+              <div class="detail-item"><strong style="color:var(--text)">schema_version</strong> — When the PMS adds a new field, old GL consumers must not break. Versioned envelopes let you evolve the schema without a coordinated deploy.</div>
+              <div class="detail-item"><strong style="color:var(--text)">correlation_id</strong> — A single guest dispute might touch 6 systems. Without a shared trace ID, debugging is archaeology.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PMS INTEGRATION -->
+      <div class="card" onclick="openDetail('int-pms')" style="cursor:pointer">
+        <div class="card-title"><span class="card-title-dot" style="background:#58a6ff"></span> PMS → GL · Internal Event Stream</div>
+        <div class="row">
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">EVENT TYPES</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);line-height:2.2;">
+              <div>charge.created <span style="color:var(--green)">→</span> revenue + AR posting</div>
+              <div>charge.voided <span style="color:var(--green)">→</span> reverse the originating JE</div>
+              <div>payment.received <span style="color:var(--green)">→</span> clear AR, debit cash</div>
+              <div>payment.reversed <span style="color:var(--green)">→</span> reinstate AR, reverse cash</div>
+              <div>refund.issued <span style="color:var(--green)">→</span> credit cash, debit revenue (contra)</div>
+              <div>deposit.received <span style="color:var(--green)">→</span> cash in, liability created</div>
+              <div>deposit.applied <span style="color:var(--green)">→</span> liability released on check-in</div>
+              <div>deposit.forfeited <span style="color:var(--green)">→</span> liability → revenue (no-show)</div>
+              <div>reservation.cancelled <span style="color:var(--green)">→</span> fee JE or deposit release</div>
+              <div>period.close_requested <span style="color:var(--green)">→</span> validate + state transition</div>
+            </div>
+          </div>
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">DATA MODEL NOTE</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="detail-item">The GL never queries the PMS database directly — all data arrives via events. This means the GL can run independently if the PMS has an outage (events queue and drain when it recovers).</div>
+              <div class="detail-item">Charge type is the key discriminator for posting rules. The PMS must send a stable, versioned charge_type enum — if "ROOM_RATE" becomes "ACCOMMODATION" in a PMS upgrade, posting rules break silently.</div>
+              <div class="detail-item">Rate plan enrichment: some rate plans (e.g. B&B) need to be split across revenue accounts. The GL needs a rate_plan → revenue_split config table, not hardcoded rules.</div>
+            </div>
+            <div style="margin-top:12px;background:rgba(248,81,73,0.07);border:1px solid rgba(248,81,73,0.2);border-radius:3px;padding:10px;font-size:11px;color:var(--red);font-family:var(--mono);">
+              ⚠ Scalability: at 10k+ properties, high-volume events (nightly batch charges) could flood the queue. Consider per-property rate limiting and backpressure signalling on the consumer side.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OTA INTEGRATION -->
+      <div class="card" onclick="openDetail('int-ota')" style="cursor:pointer">
+        <div class="card-title"><span class="card-title-dot" style="background:#d29922"></span> OTA Channels → GL · Settlement Reconciliation</div>
+        <div class="row">
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">SETTLEMENT MODELS</div>
+            <div style="font-family:var(--mono);font-size:11px;line-height:2.2;">
+              <div><span style="color:var(--amber)">NET MODEL</span> (e.g. Booking.com)</div>
+              <div style="color:var(--text-muted);padding-left:12px;">OTA pays net. Commission never appears as cash.</div>
+              <div style="color:var(--text-muted);padding-left:12px;">DR 1220 AR OTA Net · DR 4900 Commission · CR 4000 Revenue</div>
+              <div style="margin-top:8px;"><span style="color:var(--amber)">GROSS MODEL</span> (e.g. Expedia)</div>
+              <div style="color:var(--text-muted);padding-left:12px;">OTA pays gross, invoices commission separately.</div>
+              <div style="color:var(--text-muted);padding-left:12px;">DR 1210 AR City · CR 4000 Revenue (full gross)</div>
+              <div style="color:var(--text-muted);padding-left:12px;">DR 2300 Commission Payable when invoice received</div>
+              <div style="margin-top:8px;"><span style="color:var(--green)">DIRECT / GDS</span></div>
+              <div style="color:var(--text-muted);padding-left:12px;">Full gross, no commission deduction. Standard AR flow.</div>
+            </div>
+          </div>
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">RECONCILIATION DATA MODEL</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+              <div class="detail-item">OTA remittance reports are batch files (CSV, XML) covering many reservations at once — not per-booking events. The reconciliation engine needs to match remittance line items against open AR entries by reservation_id.</div>
+              <div class="detail-item">A <strong style="color:var(--text)">reconciliation_status</strong> field on each AR entry tracks: OPEN → MATCHED → PARTIALLY_MATCHED → DISPUTED. Partially matched entries (OTA paid less than expected) need a workflow to resolve.</div>
+              <div class="detail-item">Timing lag: OTA remittance can arrive 30–45 days after the stay. The AR ageing report needs to distinguish expected-but-not-yet-received from genuinely overdue.</div>
+            </div>
+            <div style="background:rgba(210,153,34,0.07);border:1px solid rgba(210,153,34,0.25);border-radius:3px;padding:10px;font-size:11px;color:var(--amber);font-family:var(--mono);">
+              ⚠ Flexibility: new OTAs should be addable via config (settlement model, commission rate, remittance format), not code changes. The OTA adapter layer needs to be data-driven.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ERP EXPORT -->
+      <div class="card" onclick="openDetail('int-erp')" style="cursor:pointer">
+        <div class="card-title"><span class="card-title-dot" style="background:#bc8cff"></span> GL → ERP / Accounting Systems · Export Layer</div>
+        <div class="row">
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">INTEGRATION TARGETS</div>
+            <div style="font-family:var(--mono);font-size:11px;line-height:2.2;">
+              <div><span style="color:var(--purple)">Xero / QuickBooks</span></div>
+              <div style="color:var(--text-muted);padding-left:12px;">API push — summary JEs by period</div>
+              <div style="color:var(--text-muted);padding-left:12px;">Account mapping required: GL code → Xero nominal</div>
+              <div style="margin-top:6px;"><span style="color:var(--purple)">Sage 50 / Sage 200</span></div>
+              <div style="color:var(--text-muted);padding-left:12px;">CSV import — transaction-level or summary</div>
+              <div style="margin-top:6px;"><span style="color:var(--purple)">NetSuite / SAP / Dynamics</span></div>
+              <div style="color:var(--text-muted);padding-left:12px;">XML / REST — more complex field mapping, intercompany support</div>
+              <div style="margin-top:6px;"><span style="color:var(--purple)">Generic / Custom ERP</span></div>
+              <div style="color:var(--text-muted);padding-left:12px;">Configurable export: field map, format, cadence</div>
+            </div>
+          </div>
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">ACCOUNT MAPPING DATA MODEL</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+              <div class="detail-item">Account mapping is per-customer, not global. Two properties both using Xero can have completely different nominal codes. The mapping table is: <strong style="color:var(--text)">customer_id + gl_account_code → erp_account_code</strong>.</div>
+              <div class="detail-item">Export granularity is configurable: some customers want line-level JEs (full auditability in ERP); others want period summaries by account (simpler, fewer entries). This is a UI choice, not a schema difference.</div>
+              <div class="detail-item">Export state machine: PENDING → EXPORTED → ACKNOWLEDGED. If the ERP API rejects an entry, it returns to PENDING with an error log — never silently dropped.</div>
+              <div class="detail-item">Idempotent push: re-exporting a period should produce a no-op if entries are already in the ERP (match on JE reference). Critical for recovery after an ERP outage.</div>
+            </div>
+            <div style="background:rgba(188,140,255,0.07);border:1px solid rgba(188,140,255,0.25);border-radius:3px;padding:10px;font-size:11px;color:var(--purple);font-family:var(--mono);">
+              ⚠ Scalability: a group with 200 properties all closing their month on the 1st will all trigger ERP exports simultaneously. Exports should be queued with per-integration rate limits.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAX ENGINE -->
+      <div class="card" onclick="openDetail('int-tax')" style="cursor:pointer">
+        <div class="card-title"><span class="card-title-dot" style="background:#39d353"></span> Tax Engine · Jurisdiction Mapping</div>
+        <div class="row">
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">TAX RULES DATA MODEL</div>
+            <div style="font-family:var(--mono);font-size:11px;line-height:2.2;color:var(--text-muted);">
+              <div><span style="color:var(--teal)">tax_rule</span></div>
+              <div style="padding-left:12px;">jurisdiction_id (country/state/city)</div>
+              <div style="padding-left:12px;">charge_type (ROOM_RATE, FB, ANCILLARY…)</div>
+              <div style="padding-left:12px;">guest_type (standard, corporate, diplomatic)</div>
+              <div style="padding-left:12px;">rate: 0.20 / 0.125 / 0.00</div>
+              <div style="padding-left:12px;">tax_code: VAT_UK / OCCUPANCY_NYC / GST_AU</div>
+              <div style="padding-left:12px;">payable_account: 2100 / 2110 / 2120</div>
+              <div style="padding-left:12px;">effective_from / effective_to (rate changes)</div>
+              <div style="padding-left:12px;">remittance_entity: property | management_co</div>
+            </div>
+          </div>
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.06em;">DESIGN CONSIDERATIONS</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+              <div class="detail-item"><strong style="color:var(--text)">Internal vs external tax engine:</strong> for simple single-jurisdiction properties, in-platform rate tables are sufficient. For multi-country groups or US properties (where occupancy tax varies by city), integrating a dedicated tax service (Avalara, Vertex) is the right call. This should be an architecture decision, not a feature flag.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Rate change handling:</strong> tax rates change — UK VAT has moved multiple times. Tax rules must be date-ranged, not overwritten. Historic JEs must retain the rate that was current when they posted.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Exempt transactions:</strong> diplomatic stays, charity rates, internal transfers — the rules engine must support zero-rate overrides with a mandatory reason code for audit trail.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Remittance split:</strong> where a management company remits VAT on behalf of multiple properties, the payable account needs a management entity dimension, not just a property dimension.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCALABILITY CALLOUT -->
+      <div class="card" style="border-color:rgba(63,185,80,0.3);">
+        <div class="card-title"><span class="card-title-dot" style="background:#3fb950"></span> Scalability & Flexibility — Cross-cutting Concerns</div>
+        <div class="row">
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:8px;color:var(--green);">SCALING PATTERNS</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="detail-item"><strong style="color:var(--text)">Read/write separation</strong> — Posting engine writes to the ledger; reporting queries read from a derived read replica. At thousands of properties, report generation must not contend with live posting.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Tenant isolation</strong> — Property data must be logically isolated. A slow report for a 500-property group must not degrade posting latency for a single-property customer.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Period balance caching</strong> — Account balances are computed from JE lines. At scale this becomes expensive. Cache period-end balances and invalidate only when a JE is posted to that period.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Event queue back-pressure</strong> — If the posting engine falls behind (e.g. month-end batch), the event queue must signal back-pressure rather than silently dropping events.</div>
+            </div>
+          </div>
+          <div class="col">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:8px;color:var(--green);">FLEXIBILITY PATTERNS</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="detail-item"><strong style="color:var(--text)">Config-driven posting rules</strong> — Charge type → account mapping should live in a rules table, not application code. Adding a new charge type (e.g. "EV Charging") should require no deployment.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Pluggable adapters</strong> — Each OTA, ERP, or tax service should implement a common adapter interface. Adding Stripe or a new OTA is an adapter, not a core change.</div>
+              <div class="detail-item"><strong style="color:var(--text)">CoA extension model</strong> — Properties can add sub-accounts under approved parent codes. The group CoA is immutable; property-level CoA is additive only. This keeps consolidation deterministic.</div>
+              <div class="detail-item"><strong style="color:var(--text)">Schema versioning on events</strong> — The event envelope carries a schema_version. Consumers can handle v1 and v2 simultaneously during migration, avoiding big-bang upgrades.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ASSUMPTIONS -->
+    <div class="panel" id="panel-assumptions">
+      <div class="panel-title">Assumptions & Open Questions</div>
+      <div class="panel-subtitle">Design decisions I've made and things I'd want to validate before building. The questions are what I'd bring to a discovery session with your finance and engineering teams.</div>
+
+      <div class="assumption-grid">
+        <div class="assumption-card">
+          <div class="assumption-label assumed">✓ Assumed</div>
+          <div class="assumption-text">USALI as the base CoA structure</div>
+          <div class="assumption-rationale">Industry standard for lodging. Most hotel operators and management companies already use it, making group reporting and benchmarking easier.</div>
+        </div>
+        <div class="assumption-card question">
+          <div class="assumption-label question-lbl">? Open question</div>
+          <div class="assumption-text">Who owns the CoA — property or group?</div>
+          <div class="assumption-rationale">Can a property add custom sub-accounts, or is the CoA centrally managed? This determines whether account creation is self-serve or admin-gated.</div>
+        </div>
+        <div class="assumption-card">
+          <div class="assumption-label assumed">✓ Assumed</div>
+          <div class="assumption-text">Accrual basis as primary; cash as derived</div>
+          <div class="assumption-rationale">Accrual gives accurate period P&L. Cash basis can be computed as a report view without duplicating the ledger.</div>
+        </div>
+        <div class="assumption-card question">
+          <div class="assumption-label question-lbl">? Open question</div>
+          <div class="assumption-text">Revenue recognition: on arrival or per night?</div>
+          <div class="assumption-rationale">Per-night is more accurate for multi-day stays but generates more entries. Is there a performance concern at scale? What does your current customer base expect?</div>
+        </div>
+        <div class="assumption-card">
+          <div class="assumption-label assumed">✓ Assumed</div>
+          <div class="assumption-text">Property is the primary cost centre segment</div>
+          <div class="assumption-rationale">For multi-property operators, you need to slice P&L by property before department. Group consolidation then aggregates across properties.</div>
+        </div>
+        <div class="assumption-card question">
+          <div class="assumption-label question-lbl">? Open question</div>
+          <div class="assumption-text">How are management company fees handled?</div>
+          <div class="assumption-rationale">Some properties are owner-operated, some managed under a fee arrangement. Does the GL need to track management fees as an intercompany transaction?</div>
+        </div>
+        <div class="assumption-card">
+          <div class="assumption-label assumed">✓ Assumed</div>
+          <div class="assumption-text">Period close is a state machine (OPEN → SOFT_CLOSE → HARD_CLOSE)</div>
+          <div class="assumption-rationale">Soft close allows review; hard close prevents any adjustments without elevated permission. Standard practice to avoid audit issues.</div>
+        </div>
+        <div class="assumption-card question">
+          <div class="assumption-label question-lbl">? Open question</div>
+          <div class="assumption-text">What's the ERP export priority?</div>
+          <div class="assumption-rationale">Is Xero/QBO the most common customer setup, or are larger properties on NetSuite/Sage? This determines which export formats to build first and how complex the account mapping UI needs to be.</div>
+        </div>
+        <div class="assumption-card">
+          <div class="assumption-label assumed">✓ Assumed</div>
+          <div class="assumption-text">OTA commission model: net vs gross tracked separately</div>
+          <div class="assumption-rationale">Booking.com pays net (commission already deducted), Expedia pays gross then invoices commission. These require different AR accounts and reconciliation flows.</div>
+        </div>
+        <div class="assumption-card question">
+          <div class="assumption-label question-lbl">? Open question</div>
+          <div class="assumption-text">Multi-currency: where does FX conversion happen?</div>
+          <div class="assumption-rationale">If a UK property takes a USD booking via an OTA, does the GL book in GBP at the point of charge, or hold in USD until settlement? This affects the FX gain/loss accounts needed.</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- DETAIL DRAWER -->
+<div class="detail-overlay" id="detailPanel">
+  <button class="detail-close" onclick="closeDetail()">×</button>
+  <div id="detailContent"></div>
+</div>
+
+<script>
+  const details = {
+    pms: {
+      title: 'PMS / Reservations',
+      sub: 'Source of all revenue events. The GL module should never write back to the PMS — it only reads events.',
+      sections: [
+        { label: 'Key data it provides', items: ['Reservation details (dates, room type, rate plan)', 'Folio charges (room, F&B, ancillary)', 'Payment records', 'Cancellation events with reason codes'] },
+        { label: 'Design consideration', items: ['PMS is the system of record for pricing. GL trusts the charge amount and only applies posting rules on top.', 'Rate plan affects which revenue account the charge hits — a package rate may need to be split across room and F&B revenue.'] }
+      ],
+      question: 'Does CloudBeds PMS own the tax calculation, or does the GL module need to compute tax from the net amount?'
+    },
+    eventbus: {
+      title: 'Event Bus',
+      sub: 'The contract layer between PMS and GL. Decouples the two systems so the GL can be built and deployed independently.',
+      sections: [
+        { label: 'Why this matters', items: ['Async posting means a PMS outage doesn\'t block revenue posting', 'Events can be replayed if the GL has a bug — reprocess without touching PMS data', 'Other consumers (reporting, analytics) can subscribe to the same events'] },
+        { label: 'Event schema considerations', items: ['Events must be immutable once published', 'Idempotency key prevents double-posting on retry', 'Envelope includes: event_type, source, timestamp, correlation_id, payload'] }
+      ],
+      question: 'Does CloudBeds already have an internal event bus / message queue? If so, what\'s the schema standard — or would the GL module need to define it?'
+    },
+    glengine: {
+      title: 'Posting Engine',
+      sub: 'The core of the GL module. Takes an event, looks up posting rules, generates a balanced journal entry.',
+      sections: [
+        { label: 'Posting rule structure', items: ['charge_type + rate_plan + property → debit account, credit account', 'Tax code lookup: property jurisdiction → tax rate + payable account', 'Cost centre segment auto-populated from property_id + department'] },
+        { label: 'Failure modes', items: ['Unknown charge type → park in suspense account, alert finance team', 'Period closed → reject with reason, queue for manual review', 'Unbalanced entry → hard stop, never write to ledger'] }
+      ],
+      question: 'Should properties be able to configure their own posting rules, or is that centrally managed by CloudBeds? Self-serve rules reduce support burden but increase audit complexity.'
+    },
+    ledger: {
+      title: 'Journal + Chart of Accounts',
+      sub: 'The ledger itself — immutable journal entries and a running account balance.',
+      sections: [
+        { label: 'Journal entry structure', items: ['Every JE has: je_id, period, source_event_id, status, created_by (system or user)', 'Lines: account_code, description, debit, credit, cost_centre', 'Entries are POSTED or DRAFT — never deleted, only reversed'] },
+        { label: 'Balance integrity', items: ['Every write must produce a balanced entry (debits = credits)', 'Account balances are derived from JE lines — no separate balance table that could drift', 'Period balances computed at report time, not stored'] }
+      ],
+      question: null
+    },
+    reports: {
+      title: 'Reports & Export',
+      sub: 'The output layer — derived views from journal data.',
+      sections: [
+        { label: 'Standard reports', items: ['P&L by property / by department', 'Trial balance at period end', 'AR ageing — guest ledger and city ledger', 'OTA reconciliation — booked vs settled'] },
+        { label: 'Export formats', items: ['Trial balance CSV for accountant upload', 'API to Xero / QuickBooks / Sage', 'Custom account mapping table for ERP sync'] }
+      ],
+      question: 'What\'s the most common way your customers currently get data out — manual export, direct ERP integration, or their accountant logs in directly?'
+    },
+    'int-eventcontract': {
+      title: 'Event Contract — The Foundation',
+      sub: 'The single most important architectural decision: the GL is a pure consumer of events. It never calls the PMS, never reads another system\'s database.',
+      sections: [
+        { label: 'Why this matters', items: ['Decoupling means the GL can be built, tested, and deployed independently', 'Event replay lets you reprocess historical charges if a posting rule was wrong — without touching the PMS', 'Other consumers (analytics, audit log, reporting) can tap the same event stream at zero marginal cost'] },
+        { label: 'Schema versioning strategy', items: ['Events carry a schema_version field from day one, even if there\'s only ever v1', 'When the PMS adds a new charge type or renames a field, the GL consumer handles both versions in parallel during migration', 'Never break on unknown fields — consumers should ignore unrecognised attributes (Postel\'s law)'] }
+      ],
+      question: 'Is there an existing internal event bus / message queue in the platform, or would this need to be built? The answer changes the build scope significantly.'
+    },
+    'int-pms': {
+      title: 'PMS → GL Integration',
+      sub: 'The highest-volume integration. Every folio charge, payment, and reversal flows through here.',
+      sections: [
+        { label: 'Charge type stability', items: ['charge_type is the key that drives posting rule lookup', 'If the PMS renames or restructures charge types in an upgrade, posting rules break silently', 'Recommendation: maintain a canonical charge_type enum in the GL layer, with a translation table from PMS codes — isolates GL from PMS versioning'] },
+        { label: 'Rate plan splitting', items: ['A B&B rate is one charge in the PMS but needs to split across Room Revenue (4000) and F&B Revenue (4100)', 'The GL needs a rate_plan_split config table: rate_plan_id → [{account, percentage}]', 'This should be customer-configurable — percentages vary by property'] }
+      ],
+      question: 'What is the current mechanism by which PMS events reach downstream systems — webhooks, polling, or an existing queue? This determines latency characteristics and retry behaviour.'
+    },
+    'int-ota': {
+      title: 'OTA Settlement Integration',
+      sub: 'The most complex reconciliation problem in hospitality accounting. Three different settlement models, batch remittance files, and 30+ day timing lags.',
+      sections: [
+        { label: 'Reconciliation engine', items: ['OTA remittance arrives as a batch file (not per-booking events)', 'Engine matches each remittance line to an open AR entry by reservation_id', 'Match outcomes: MATCHED, PARTIALLY_MATCHED (amount differs), UNMATCHED (reservation not found)', 'Partially matched entries enter a dispute workflow — finance team reviews, posts an adjustment JE'] },
+        { label: 'Adding a new OTA', items: ['Should require no code change — only a new adapter config entry', 'Config: settlement_model (net|gross), commission_rate, remittance_format (csv|xml|api), remittance_schedule', 'Adapter translates OTA-specific format into the canonical reconciliation event format'] }
+      ],
+      question: 'Does the platform currently ingest OTA remittance files, or is this reconciliation done manually by properties? If manual, what format do properties receive remittances in?'
+    },
+    'int-erp': {
+      title: 'ERP Export Layer',
+      sub: 'The outbound integration — moving GL data into the customer\'s accounting system of record.',
+      sections: [
+        { label: 'Account mapping model', items: ['Mapping is per-customer, not global — two Xero users can have completely different nominal codes', 'Schema: customer_id + gl_account_code → erp_account_code + erp_account_name', 'UI: a mapping screen where finance admins pair GL accounts to their ERP accounts, validated against the ERP\'s own account list via API'] },
+        { label: 'Export reliability', items: ['Export state machine: PENDING → EXPORTED → ACKNOWLEDGED — never silently dropped', 'Idempotent push: re-exporting a period produces a no-op if entries already exist in the ERP (matched by JE reference)', 'Failed exports surface in a reconciliation dashboard with error reason — not buried in a log file'] }
+      ],
+      question: 'What is the distribution of ERP platforms across the customer base? The answer determines whether to build Xero/QBO first (SMB) or invest in NetSuite/SAP connectors (enterprise) as the growth path.'
+    },
+    'int-tax': {
+      title: 'Tax Engine',
+      sub: 'Tax is data, not code. Every rate, code, and rule should be in config — not conditionals in the posting engine.',
+      sections: [
+        { label: 'Rate change handling', items: ['Tax rules are date-ranged — effective_from and effective_to on every rule', 'When a rate changes (UK VAT has changed multiple times), the old rule expires, the new rule takes effect', 'Historic JEs always retain the rate that was current at occurred_at — no retroactive restatement'] },
+        { label: 'Internal vs external engine', items: ['Simple, single-jurisdiction properties: in-platform rate tables are sufficient and fast', 'Multi-country groups or US properties (occupancy tax varies by city): integrate a dedicated tax service (Avalara, Vertex)', 'Recommendation: design the tax engine interface abstractly so the underlying calculator is swappable — don\'t bake Avalara calls into the posting engine directly'] }
+      ],
+      question: 'What is the geographic spread of the customer base? US occupancy tax (varies by city and stay length) and EU VAT OSS rules are meaningfully different problems from UK VAT. The scope here could double the build cost.'
+    },
+    step1: {
+      title: 'Step 1: Folio Charge Created',
+      sub: 'The PMS generates this when a charge posts to a guest\'s folio. This is the originating event.',
+      sections: [
+        { label: 'Key fields', items: ['reservation_id — links back to the booking', 'charge_type — determines which posting rule applies', 'amount — gross (inclusive of tax)', 'date — the service date, not the posting date'] }
+      ],
+      question: 'Is the charge always gross (tax-inclusive), or does the PMS ever send net amounts? This changes how the tax split is calculated at step 2.'
+    },
+    step2: {
+      title: 'Step 2: Event Normalised',
+      sub: 'The event bus enriches the raw PMS event before it hits the posting engine.',
+      sections: [
+        { label: 'Enrichment', items: ['Tax code looked up from property jurisdiction table', 'Net amount computed: gross ÷ (1 + tax_rate)', 'Idempotency key generated from reservation_id + charge_type + date'] }
+      ],
+      question: null
+    },
+    step3: {
+      title: 'Step 3: Posting Rule Evaluated',
+      sub: 'The engine looks up the correct debit and credit accounts based on the charge type and property.',
+      sections: [
+        { label: 'Rule lookup', items: ['Input: charge_type=ROOM_RATE, property=PROP-02, tax_code=VAT_UK', 'Output: DR 1200 AR Guest, CR 4000 Room Revenue, CR 2100 VAT Payable', 'Cost centre: PROP-02 / ROOMS department'] }
+      ],
+      question: 'What happens if a charge type has no matching rule? My assumption is it parks in a suspense account and alerts the finance team — but is that the right trade-off vs blocking the charge?'
+    },
+    step4: {
+      title: 'Step 4: Journal Entry Posted',
+      sub: 'The balanced JE is written to the ledger. Immutable from this point.',
+      sections: [
+        { label: 'What gets written', items: ['JE header: id, period, status=POSTED, source_event_id', 'Line 1: DR 1200 £140.00 — AR Guest', 'Line 2: CR 4000 £112.00 — Room Revenue', 'Line 3: CR 2100 £28.00 — VAT Payable'] }
+      ],
+      question: null
+    },
+    acc1200: {
+      title: '1200 — AR Guest Ledger',
+      sub: 'Receivable from in-house guests. Cleared when payment is received at checkout.',
+      sections: [
+        { label: 'Usage', items: ['Debited when a folio charge posts', 'Credited when a payment is received against the folio', 'Balance should be zero after full checkout + payment'] },
+        { label: 'Separate from city ledger', items: ['City ledger (1210) holds corporate accounts and OTA balances that settle after departure', 'Keeping them separate makes AR ageing more meaningful'] }
+      ],
+      question: 'Are there properties that let guests depart on credit (bill to company) where the AR stays open? If so, the transfer from guest ledger to city ledger needs its own event.'
+    },
+    acc1210: {
+      title: '1210 — AR City Ledger',
+      sub: 'Receivable from corporate accounts and direct-bill arrangements. Settled on invoice terms, not at checkout.',
+      sections: [
+        { label: 'Usage', items: ['Populated when a corporate guest checks out on account', 'Cleared when the company pays the invoice', 'Key for multi-day billing cycles with corporate clients'] }
+      ],
+      question: null
+    },
+    acc1220: {
+      title: '1220 — AR OTA Net Settlement',
+      sub: 'Amounts owed by OTAs that pay net (commission already deducted before remittance).',
+      sections: [
+        { label: 'Why separate', items: ['OTA net settlement behaves differently from guest AR — it\'s a bulk payment covering many reservations', 'Reconciliation is against the OTA remittance report, not individual folios', 'Having a dedicated account makes the reconciliation match visible in the trial balance'] }
+      ],
+      question: 'Does CloudBeds currently ingest OTA remittance reports, or is reconciliation done manually outside the system?'
+    },
+    acc1500: {
+      title: '1500 — Cash Operating Account',
+      sub: 'Cash received at the property. One account per property.',
+      sections: [
+        { label: 'Usage', items: ['Debited when payment received (card, cash, bank transfer)', 'Needs sub-accounts or tags for payment method if the property reconciles by terminal', 'Bank reconciliation matches this account against the bank statement'] }
+      ],
+      question: null
+    },
+    acc2100: {
+      title: '2100 — VAT / Tax Payable',
+      sub: 'Tax collected on behalf of the tax authority. Liability until remitted.',
+      sections: [
+        { label: 'Complexity', items: ['Different properties may be in different tax jurisdictions (UK VAT, EU VAT, US occupancy tax)', 'Some charge types are exempt (certain F&B, charitable bookings)', 'Remittance entity may be the property or a management company'] }
+      ],
+      question: 'Is there a case where CloudBeds would need to handle tax remittance on behalf of properties, or is it always the property\'s responsibility? This affects whether tax remittance tracking belongs in the GL module.'
+    },
+    acc2200: {
+      title: '2200 — Guest Deposits / Advance Payments',
+      sub: 'Liability for advance payments received before the stay. Released on check-in.',
+      sections: [
+        { label: 'Lifecycle', items: ['Created when deposit payment received (cash received, liability created)', 'Released when guest checks in (liability cleared, AR debited)', 'Partially released if cancellation fee applies; remainder refunded'] }
+      ],
+      question: null
+    },
+    acc2300: {
+      title: '2300 — OTA Commission Payable',
+      sub: 'Used only in the gross settlement model (e.g. Expedia), where the OTA pays full gross and then invoices commission.',
+      sections: [
+        { label: 'Usage', items: ['Created when commission invoice received from OTA', 'Cleared when commission payment made', 'Contrasts with net model (Booking.com) where commission never appears as a payable'] }
+      ],
+      question: null
+    },
+    acc4000: {
+      title: '4000 — Room Revenue',
+      sub: 'Core revenue account for accommodation. Credited when a room charge posts.',
+      sections: [
+        { label: 'Net of tax', items: ['Always posted net of tax — tax goes to 2100', 'If a rate plan includes breakfast, the F&B element should split to 4100, not stay in 4000', 'Package rate splitting requires a configuration table'] }
+      ],
+      question: 'How do you handle package rates (e.g. B&B rate)? Is the split between room and F&B revenue configured per rate plan, or does the property estimate it?'
+    },
+    acc4100: { title: '4100 — F&B Revenue', sub: 'Food and beverage revenue from restaurant, bar, room service, and packages.', sections: [{ label: 'Notes', items: ['Separate from room revenue for departmental P&L', 'F&B may have different tax treatment to accommodation in some jurisdictions'] }], question: null },
+    acc4200: { title: '4200 — Ancillary Revenue', sub: 'Spa, parking, gym, laundry, and other non-room non-F&B revenue.', sections: [{ label: 'Notes', items: ['Consider whether sub-accounts per ancillary type are needed, or if tagging is sufficient', 'Small properties may not need this level of detail'] }], question: 'Is ancillary revenue a meaningful line for your typical customer, or would most properties prefer to keep it simple and lump it with room revenue?' },
+    acc4900: {
+      title: '4900 — OTA Commission Expense',
+      sub: 'Revenue contra account — debited alongside revenue to give a net revenue view.',
+      sections: [
+        { label: 'Why contra not expense', items: ['Placing commission as a revenue deduction (contra) gives net RevPAR directly from the revenue section', 'Alternative: book as a distribution expense — changes departmental P&L optics', 'USALI convention is to show it as a deduction from revenue'] }
+      ],
+      question: 'Do your customers prefer to see gross revenue with commission as a deduction, or net revenue only? This is a reporting preference that can drive the CoA design.'
+    },
+    'je-room': {
+      title: 'Room Rate — Standard Posting',
+      sub: 'The most common journal entry. Guest charged for one night, tax split out.',
+      sections: [
+        { label: 'Why it works this way', items: ['DR AR Guest: guest owes us the full gross amount', 'CR Room Revenue: we\'ve earned the net (ex-tax) amount', 'CR VAT Payable: we\'re holding the tax until we remit it'] },
+        { label: 'Variation', items: ['If recognition is per-night, this JE posts daily during the stay', 'If recognition is on arrival, one JE covers the full stay'] }
+      ],
+      question: 'Per-night recognition is more accurate but generates ~7x more entries for a week-long stay. At what transaction volume does this become a performance consideration?'
+    },
+    'je-ota': {
+      title: 'OTA Net Settlement — Booking.com',
+      sub: 'Booking.com pays net — commission is deducted before remittance. The commission needs to be expensed at point of revenue recognition, not when cash arrives.',
+      sections: [
+        { label: 'Why this is tricky', items: ['Commission is known at booking but cash arrives 30+ days later', 'Need to accrue commission at the point of revenue recognition', 'Reconciliation: when cash arrives, match against the 1220 AR OTA balance'] }
+      ],
+      question: 'Is the commission rate always known at booking time, or can it vary (e.g. promotional rates, volume deals)? If it can vary, the accrual may need to be estimated and adjusted.'
+    },
+    'je-deposit': {
+      title: 'Deposit Received → Applied',
+      sub: 'A two-entry lifecycle: deposit creates a liability; check-in releases it against the guest AR.',
+      sections: [
+        { label: 'The sequence', items: ['JE 0744: Guest pays deposit — cash in, liability created', 'JE 0882: Check-in — liability released, applied against the folio AR', 'Net effect: AR is lower by the deposit amount; cash is already on the balance sheet'] }
+      ],
+      question: 'What happens to the deposit if the guest cancels after the free cancellation window? Is there a cancellation fee posting that partially releases the liability, or does the full deposit release to revenue?'
+    },
+    'je-cancel': {
+      title: 'Cancellation Fee',
+      sub: 'A reservation is cancelled inside the cancellation window. A fee is charged and needs to be recognised as revenue.',
+      sections: [
+        { label: 'Status: DRAFT', items: ['This JE is in DRAFT because the fee amount may be disputed', 'Policy: auto-post small fees; hold large fees for manual confirmation', 'This is a configurable threshold'] }
+      ],
+      question: 'Does CloudBeds currently enforce cancellation policy rules, or is it left to the property? If the system knows the policy, it could auto-calculate and auto-post the fee.'
+    }
+  };
+
+  function showPanel(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    event.currentTarget.classList.add('active');
+    closeDetail();
+  }
+
+  function openDetail(key) {
+    const d = details[key];
+    if (!d) return;
+    const html = `
+      <div class="detail-title">${d.title}</div>
+      <div class="detail-sub">${d.sub}</div>
+      ${d.sections.map(s => `
+        <div class="detail-section">
+          <div class="detail-section-label">${s.label}</div>
+          ${s.items.map(i => `<div class="detail-item">${i}</div>`).join('')}
+        </div>
+      `).join('')}
+      ${d.question ? `<div class="detail-question">❓ ${d.question}</div>` : ''}
+    `;
+    document.getElementById('detailContent').innerHTML = html;
+    document.getElementById('detailPanel').classList.add('open');
+  }
+
+  function closeDetail() {
+    document.getElementById('detailPanel').classList.remove('open');
+  }
+</script>
+</body>
+</html>
